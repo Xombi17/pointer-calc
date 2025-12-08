@@ -48,13 +48,28 @@ export default function LandingPage({ onLogin, onGuest }: LandingPageProps) {
         setSuccessMessage(null);
 
         try {
-            // Force refresh to ensure we get latest data (including new subjects)
-            const data = await fetchStudentData(username.trim(), true);
+            // 1) Fetch saved credentials for this user
+            const userRes = await fetch(`/api/user/${username.trim()}`);
+            if (!userRes.ok) {
+                throw new ContineoAPIError("User not found. Please register to continue.");
+            }
+
+            const user = await userRes.json();
+
+            // 2) Force refresh to ensure latest data
+            const data = await fetchStudentData(username.trim(), true, {
+                prn: user.prn,
+                dobDay: user.dobDay,
+                dobMonth: user.dobMonth,
+                dobYear: user.dobYear,
+                fullName: user.fullName,
+            });
+
             setSuccessMessage("Welcome back! Loading your dashboard...");
 
             setTimeout(() => {
                 onLogin(data);
-            }, 1000);
+            }, 500);
         } catch (err) {
             if (err instanceof ContineoAPIError && err.message.includes("not found")) {
                 setError("User not found. Please register to continue.");
@@ -124,40 +139,7 @@ export default function LandingPage({ onLogin, onGuest }: LandingPageProps) {
                 {/* Main Card */}
                 <div className="bg-card border rounded-xl shadow-sm p-6 space-y-6">
 
-                    {!showRegister ? (
-                        /* Login View */
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="username">Contineo Username</Label>
-                                <div className="relative">
-                                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        id="username"
-                                        placeholder="Enter your username"
-                                        className="pl-9"
-                                        value={username}
-                                        onChange={(e) => setUsername(e.target.value)}
-                                        onKeyDown={(e) => e.key === "Enter" && !isLoading && handleFetch()}
-                                        disabled={isLoading}
-                                    />
-                                </div>
-                            </div>
-
-                            <Button
-                                className="w-full"
-                                size="lg"
-                                onClick={handleFetch}
-                                disabled={isLoading || !username.trim()}
-                            >
-                                {isLoading ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Download className="mr-2 h-4 w-4" />
-                                )}
-                                Fetch My Data
-                            </Button>
-                        </div>
-                    ) : (
+                    {showRegister ? (
                         /* Registration View */
                         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
                             <div className="space-y-2">
@@ -221,6 +203,39 @@ export default function LandingPage({ onLogin, onGuest }: LandingPageProps) {
                                     Register
                                 </Button>
                             </div>
+                        </div>
+                    ) : (
+                        /* Login View */
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="username">Contineo Username</Label>
+                                <div className="relative">
+                                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        id="username"
+                                        placeholder="Enter your username"
+                                        className="pl-9"
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        onKeyDown={(e) => e.key === "Enter" && !isLoading && handleFetch()}
+                                        disabled={isLoading}
+                                    />
+                                </div>
+                            </div>
+
+                            <Button
+                                className="w-full"
+                                size="lg"
+                                onClick={handleFetch}
+                                disabled={isLoading || !username.trim()}
+                            >
+                                {isLoading ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Download className="mr-2 h-4 w-4" />
+                                )}
+                                Fetch My Data
+                            </Button>
                         </div>
                     )}
 

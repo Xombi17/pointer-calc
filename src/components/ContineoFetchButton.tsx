@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -22,8 +22,8 @@ import {
 import type { MappedMarks } from "@/types/contineo";
 
 interface ContineoFetchButtonProps {
-    semester: "Sem3" | "Sem4" | "Sem5" | "Sem6";
-    onMarksFetched: (marks: MappedMarks) => void;
+    readonly semester: "Sem3" | "Sem4" | "Sem5" | "Sem6";
+    readonly onMarksFetched: (marks: MappedMarks) => void;
 }
 
 export default function ContineoFetchButton({
@@ -31,14 +31,71 @@ export default function ContineoFetchButton({
     onMarksFetched,
 }: ContineoFetchButtonProps) {
     const [isOpen, setIsOpen] = useState(false);
+
+    // Credentials state
     const [username, setUsername] = useState("");
+    const [fullName, setFullName] = useState("");
+    const [prn, setPrn] = useState("");
+    const [dobDay, setDobDay] = useState("");
+    const [dobMonth, setDobMonth] = useState("");
+    const [dobYear, setDobYear] = useState("");
+
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingUser, setIsLoadingUser] = useState(false);
+    const [userLoadError, setUserLoadError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
 
+    const loadUserDetails = async (usernameValue: string) => {
+        if (!usernameValue.trim()) return;
+
+        setIsLoadingUser(true);
+        setUserLoadError(null);
+
+        try {
+            const response = await fetch(`/api/user/${usernameValue.trim()}`);
+            if (!response.ok) {
+                throw new Error('User not found in database');
+            }
+
+            const userData = await response.json();
+            setFullName(userData.fullName);
+            setPrn(userData.prn);
+            setDobDay(userData.dobDay);
+            setDobMonth(userData.dobMonth);
+            setDobYear(userData.dobYear);
+            console.log("✅ User details loaded from database");
+        } catch (err) {
+            setUserLoadError(err instanceof Error ? err.message : 'Failed to load user');
+            console.error("❌ Error loading user:", err);
+        } finally {
+            setIsLoadingUser(false);
+        }
+    };
+
+    // Auto-load user details when username changes (after user stops typing)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (username.trim()) {
+                loadUserDetails(username);
+            }
+        }, 500); // 500ms debounce
+
+        return () => clearTimeout(timer);
+    }, [username]);
+
     const handleFetch = async () => {
-        if (!username.trim()) {
-            setError("Please enter your username");
+        // Validate inputs
+        const errors: string[] = [];
+        if (!username.trim()) errors.push("Username required");
+        if (!fullName.trim()) errors.push("Full name required");
+        if (!prn.trim()) errors.push("PRN required");
+        if (!dobDay.trim()) errors.push("DOB day required");
+        if (!dobMonth.trim()) errors.push("DOB month required");
+        if (!dobYear.trim()) errors.push("DOB year required");
+
+        if (errors.length > 0) {
+            setError(errors.join(", "));
             return;
         }
 
@@ -47,97 +104,220 @@ export default function ContineoFetchButton({
         setSuccess(false);
 
         try {
-            const data = await fetchStudentData(username.trim(), false);
-            console.log("📥 Fetched data:", data);
-            console.log("🔑 Subject codes in API:", Object.keys(data.cie_marks));
+            console.log("🔍 Fetching data from Edge Function...");
 
-            // TEMPORARILY SKIP FILTERING - Map ALL subjects
-            const mappedMarks = mapCIEMarksToCalculatorFormat(data.cie_marks, SUBJECT_CODE_TO_NAME_MAP);
-            console.log("📊 Mapped marks (ALL subjects):", mappedMarks);
-            console.log("📝 Number of subjects mapped:", Object.keys(mappedMarks).length);
+            // Call Edge Function with credentials
+            const data = await fetchStudentData(
+                username.trim(),
+                false,
+                {
+                    prn: prn.trim(),
+                    dobDay: dobDay.trim(),
+                    dobMonth: dobMonth.trim(),
+                    dobYear: dobYear.trim(),
+                    fullName: fullName.trim(),
+                }
+            );
+
+            console.log("📥 Fetched data:", data);
+            console.log("🔑 Subject codes:", Object.keys(data.cie_marks));
+
+            // Map marks to calculator format
+            const mappedMarks = mapCIEMarksToCalculatorFormat(
+                data.cie_marks,
+                SUBJECT_CODE_TO_NAME_MAP
+            );
+            console.log("📊 Mapped marks:", mappedMarks);
 
             onMarksFetched(mappedMarks);
             setSuccess(true);
 
+            // Auto-close dialog after success
             setTimeout(() => {
                 setIsOpen(false);
-                setUsername("");
+                resetForm();
                 setSuccess(false);
             }, 1500);
         } catch (err) {
             const errorMessage = err instanceof ContineoAPIError
                 ? err.message
-                : "Failed to fetch marks. Please check your connection and try again.";
+                : "Failed to fetch marks. Please check your credentials and try again.";
             setError(errorMessage);
+            console.error("❌ Fetch error:", err);
         } finally {
             setIsLoading(false);
         }
     };
 
+    const resetForm = () => {
+        setUsername("");
+        setFullName("");
+        setPrn("");
+        setDobDay("");
+        setDobMonth("");
+        setDobYear("");
+        setError(null);
+    };
+
+    const handleOpenChange = (open: boolean) => {
+        setIsOpen(open);
+        if (!open) {
+            resetForm();
+                setUserLoadError(null);
+        }
+    };
+
     return (
         <>
-            <Button variant="outline" onClick={() => setIsOpen(true)} className="w-full flex items-center gap-2">
+            <Button
+                variant="outline"
+                onClick={() => setIsOpen(true)}
+                className="w-full flex items-center gap-2"
+            >
                 <Download className="w-4 h-4" />
                 Fetch from Contineo
             </Button>
 
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                <DialogContent>
+            <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+                <DialogContent className="sm:max-w-[500px]">
                     <DialogHeader>
-                        <DialogTitle>Fetch Marks from Contineo</DialogTitle>
+                        <DialogTitle>Fetch Your Marks</DialogTitle>
                         <DialogDescription>
-                            Enter your Contineo username to automatically fetch your marks.
+                            Enter your Contineo credentials to fetch your latest marks and attendance.
+                            Data is scraped directly from the portal (no API delay).
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="username">Contineo Username</Label>
+                    {userLoadError && (
+                        <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertDescription>{userLoadError}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {error && (
+                        <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {success && (
+                        <Alert variant="default" className="border-green-500 bg-green-50">
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                            <AlertDescription className="text-green-800">
+                                ✅ Marks fetched successfully!
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
+                    <div className="grid gap-4">
+                        {/* Username */}
+                        <div className="grid gap-2">
+                            <Label htmlFor="username">Username</Label>
                             <Input
                                 id="username"
-                                placeholder="Enter your username"
+                                placeholder="Your Contineo username"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && !isLoading && handleFetch()}
-                                disabled={isLoading}
+                                disabled={isLoading || isLoadingUser}
                             />
-                            <p className="text-xs text-muted-foreground">
-                                This is the username you registered with in the Contineo scraper system
-                            </p>
+                            {isLoadingUser && (
+                                <p className="text-xs text-blue-500">🔄 Loading your details...</p>
+                            )}
                         </div>
 
-                        {error && (
-                            <Alert variant="destructive">
-                                <AlertCircle className="h-4 w-4" />
-                                <AlertDescription>{error}</AlertDescription>
-                            </Alert>
-                        )}
+                        {/* Full Name */}
+                        <div className="grid gap-2">
+                            <Label htmlFor="fullname">Full Name</Label>
+                            <Input
+                                id="fullname"
+                                placeholder="Your full name (as in portal)"
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                disabled={isLoading || isLoadingUser}
+                            />
+                        </div>
 
-                        {success && (
-                            <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
-                                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                <AlertDescription className="text-green-600 dark:text-green-400">
-                                    Marks fetched successfully!
-                                </AlertDescription>
-                            </Alert>
-                        )}
+                        {/* PRN */}
+                        <div className="grid gap-2">
+                            <Label htmlFor="prn">PRN</Label>
+                            <Input
+                                id="prn"
+                                placeholder="Your PRN (8 digits)"
+                                value={prn}
+                                onChange={(e) => setPrn(e.target.value)}
+                                disabled={isLoading || isLoadingUser}
+                                maxLength={8}
+                            />
+                        </div>
+
+                        {/* DOB */}
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="day">Day</Label>
+                                <Input
+                                    id="day"
+                                    placeholder="DD"
+                                    value={dobDay}
+                                    onChange={(e) => setDobDay(e.target.value)}
+                                    disabled={isLoading || isLoadingUser}
+                                    maxLength={2}
+                                    type="number"
+                                    min="1"
+                                    max="31"
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="month">Month</Label>
+                                <Input
+                                    id="month"
+                                    placeholder="MM"
+                                    value={dobMonth}
+                                    onChange={(e) => setDobMonth(e.target.value)}
+                                    disabled={isLoading || isLoadingUser}
+                                    maxLength={2}
+                                    type="number"
+                                    min="1"
+                                    max="12"
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="year">Year</Label>
+                                <Input
+                                    id="year"
+                                    placeholder="YYYY"
+                                    value={dobYear}
+                                    onChange={(e) => setDobYear(e.target.value)}
+                                    disabled={isLoading || isLoadingUser}
+                                    maxLength={4}
+                                    type="number"
+                                    min="1980"
+                                    max={new Date().getFullYear()}
+                                />
+                            </div>
+                        </div>
+
+                        <p className="text-xs text-zinc-500">
+                            🔒 Your credentials are sent securely to Vercel Edge Function only. Never stored.
+                        </p>
                     </div>
 
                     <DialogFooter>
                         <Button
                             variant="outline"
-                            onClick={() => {
-                                setIsOpen(false);
-                                setUsername("");
-                                setError(null);
-                            }}
+                            onClick={() => handleOpenChange(false)}
                             disabled={isLoading}
                         >
                             Cancel
                         </Button>
-                        <Button onClick={handleFetch} disabled={isLoading || !username.trim()}>
-                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Fetch Marks
+                        <Button
+                            onClick={handleFetch}
+                            disabled={isLoading}
+                            className="gap-2"
+                        >
+                            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                            {isLoading ? "Fetching..." : "Fetch Marks"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

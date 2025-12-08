@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calculator, LogOut, User, BookOpen, CalendarDays, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import type { FetchDataResponse } from "@/types/contineo";
-import { mapSubjectCodeToName } from "@/lib/utils/mark-mapper";
+import { mapSubjectCodeToName, getSubjectMaxMarks } from "@/lib/utils/mark-mapper";
 import { Badge } from "@/components/ui/badge";
 
 interface DashboardProps {
@@ -36,7 +36,7 @@ function calculateSGPA(cieMarks: FetchDataResponse['cie_marks']): number {
   let totalPoints = 0;
   let totalCredits = 0;
 
-  Object.values(cieMarks).forEach((marks) => {
+  Object.entries(cieMarks).forEach(([code, marks]) => {
     const theoryIse = (marks["TH-ISE1"] || 0) + (marks["TH-ISE2"] || 0);
     const mse = marks.MSE || 0;
     const ese = marks.ESE || 0;
@@ -48,19 +48,7 @@ function calculateSGPA(cieMarks: FetchDataResponse['cie_marks']): number {
     const totalMarks = theoryIse + mse + ese + practicalTotal + cep;
 
     if (totalMarks > 0) {
-      let maxMarks = 50;
-      let credits = 1;
-      if (totalMarks >= 151) {
-        maxMarks = 200;
-        credits = 4;
-      } else if (totalMarks >= 101) {
-        maxMarks = 150;
-        credits = 3;
-      } else if (totalMarks >= 51) {
-        maxMarks = 100;
-        credits = 2;
-      }
-
+      const { maxMarks, credits } = getSubjectMaxMarks(code, totalMarks);
       const pointer = calculatePointer(totalMarks, maxMarks);
       totalPoints += pointer * credits;
       totalCredits += credits;

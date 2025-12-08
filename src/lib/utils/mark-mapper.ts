@@ -170,3 +170,43 @@ export const SUBJECT_CODE_TO_NAME_MAP: Record<string, string> = {
     "CSL605": "Skill-Based Lab",
     "CSM601": "Mini Project 2B",
 };
+
+/**
+ * Get max marks for a subject based on its code
+ * COA (Computer Organization): 150 marks, 3 credits
+ * MDM (Modern Data Management): 100 marks, 2 credits
+ * FPTI/Law: 100 marks, 2 credits
+ * DS (Data Structures): 200 marks, 4 credits
+ * Default: 150 marks, 3 credits
+ */
+export function getSubjectMaxMarks(subjectCode: string, totalMarks: number): { maxMarks: number; credits: number } {
+    // COA - Computer Organization and Architecture (150 marks, 3 credits)
+    if (subjectCode.includes("CE05") || subjectCode.includes("COA")) {
+        return { maxMarks: 150, credits: 3 };
+    }
+
+    // Data Structures (200 marks, 4 credits)
+    if (subjectCode.includes("CE06") || subjectCode.includes("DS")) {
+        return { maxMarks: 200, credits: 4 };
+    }
+
+    // MDM Courses (100 marks, 2 credits)
+    if (subjectCode.includes("MDM") || subjectCode.includes("MDMBM")) {
+        return { maxMarks: 100, credits: 2 };
+    }
+
+    // FPTI / Law / Open Electives (100 marks, 2 credits)
+    if (subjectCode.includes("OE") || subjectCode.includes("FPTI") || subjectCode.includes("LAW")) {
+        return { maxMarks: 100, credits: 2 };
+    }
+
+    // Default: Use tiered system based on total marks (50 marks = 1 credit)
+    if (totalMarks >= 151) {
+        return { maxMarks: 200, credits: 4 };
+    } else if (totalMarks >= 101) {
+        return { maxMarks: 150, credits: 3 };
+    } else if (totalMarks >= 51) {
+        return { maxMarks: 100, credits: 2 };
+    }
+    return { maxMarks: 50, credits: 1 };
+}

@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Calculator, TrendingUp, AlertCircle, CheckCircle2, Download } from "lucide-react";
+import { ArrowLeft, Calculator, CheckCircle2, AlertCircle } from "lucide-react";
 import type { FetchDataResponse } from "@/types/contineo";
-import { mapSubjectCodeToName } from "@/lib/utils/mark-mapper";
+import { getSubjectMaxMarks, mapSubjectCodeToName } from "@/lib/utils/mark-mapper";
 
 interface Subject {
   code: string;
@@ -21,17 +21,22 @@ interface Subject {
 }
 
 interface ManualMarkEntryProps {
-  subject: Subject;
-  index: number;
-  onUpdate: (index: number, field: keyof Subject, value: any) => void;
-  onRemove: (index: number) => void;
+  readonly subject: Subject;
+  readonly index: number;
+  readonly onUpdate: (index: number, field: keyof Subject, value: unknown) => void;
+  readonly onRemove: (index: number) => void;
 }
 
-function ManualMarkEntry({ subject, index, onUpdate, onRemove }: ManualMarkEntryProps) {
+function ManualMarkEntry({
+  subject,
+  index,
+  onUpdate,
+  onRemove,
+}: ManualMarkEntryProps) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
       <div className="col-span-2 space-y-2">
-        <Label className="text-zinc-400 text-xs">Subject Name</Label>
+        <Label className="text-zinc-400 text-xs">Subject</Label>
         <Input
           value={subject.name}
           onChange={(e) => onUpdate(index, "name", e.target.value)}
@@ -40,36 +45,20 @@ function ManualMarkEntry({ subject, index, onUpdate, onRemove }: ManualMarkEntry
         />
       </div>
       <div className="space-y-2">
-        <Label className="text-zinc-400 text-xs">Total Marks</Label>
+        <Label className="text-zinc-400 text-xs">Marks</Label>
         <Input
           type="number"
           value={subject.marks}
           onChange={(e) => {
             const marks = Number(e.target.value) || 0;
             onUpdate(index, "marks", marks);
-            
-            // Auto-calculate max marks and credits
-            let maxMarks = 50;
-            let credits = 1;
-            if (marks >= 151) {
-              maxMarks = 200;
-              credits = 4;
-            } else if (marks >= 101) {
-              maxMarks = 150;
-              credits = 3;
-            } else if (marks >= 51) {
-              maxMarks = 100;
-              credits = 2;
-            }
-            onUpdate(index, "maxMarks", maxMarks);
-            onUpdate(index, "credits", credits);
           }}
           className="bg-black border-zinc-800 text-white"
           placeholder="0"
         />
       </div>
       <div className="space-y-2">
-        <Label className="text-zinc-400 text-xs">Max Marks</Label>
+        <Label className="text-zinc-400 text-xs">Max</Label>
         <Input
           type="number"
           value={subject.maxMarks}
@@ -101,8 +90,8 @@ function ManualMarkEntry({ subject, index, onUpdate, onRemove }: ManualMarkEntry
 }
 
 interface PointerCalculatorProps {
-  studentData: FetchDataResponse;
-  onBack: () => void;
+  readonly studentData: FetchDataResponse;
+  readonly onBack: () => void;
 }
 
 function calculatePointer(marks: number, maxMarks: number): number {
@@ -124,7 +113,10 @@ function calculatePointer(marks: number, maxMarks: number): number {
   return 0;
 }
 
-export default function PointerCalculator({ studentData, onBack }: PointerCalculatorProps) {
+export default function PointerCalculator({
+  studentData,
+  onBack,
+}: PointerCalculatorProps) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [sgpa, setSgpa] = useState(0);
   const [totalCredits, setTotalCredits] = useState(0);
@@ -134,7 +126,7 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
   useEffect(() => {
     const initialSubjects: Subject[] = [];
 
-    Object.entries(studentData.cie_marks).forEach(([code, marks]) => {
+    for (const [code, marks] of Object.entries(studentData.cie_marks)) {
       // Calculate total marks directly
       const theoryIse = (marks["TH-ISE1"] || 0) + (marks["TH-ISE2"] || 0);
       const mse = marks.MSE || 0;
@@ -142,32 +134,17 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
       const prIse = (marks["PR-ISE1"] || 0) + (marks["PR-ISE2"] || 0);
       const tuIse = (marks["TU-ISE1"] || 0) + (marks["TU-ISE2"] || 0);
       const cep = marks.CEP || 0;
-      
+
       // Use tutorial marks if available, otherwise practical marks
       const practicalTotal = tuIse > 0 ? tuIse : prIse;
-      
+
       const totalMarks = theoryIse + mse + ese + practicalTotal + cep;
 
-      // Determine max marks and credits based on total marks (50 marks = 1 credit)
-      // Data Structures type subjects: 200 marks = 4 credits
-      let maxMarks = 150;
-      let credits = 3;
-      
-      if (totalMarks >= 151) {
-        maxMarks = 200;
-        credits = 4;
-      } else if (totalMarks >= 101) {
-        maxMarks = 150;
-        credits = 3;
-      } else if (totalMarks >= 51) {
-        maxMarks = 100;
-        credits = 2;
-      } else if (totalMarks > 0) {
-        maxMarks = 50;
-        credits = 1;
-      }
+      // Get subject-specific max marks and credits
+      const { maxMarks, credits } = getSubjectMaxMarks(code, totalMarks);
 
-      const pointer = totalMarks > 0 ? calculatePointer(totalMarks, maxMarks) : 0;
+      const pointer =
+        totalMarks > 0 ? calculatePointer(totalMarks, maxMarks) : 0;
 
       initialSubjects.push({
         code,
@@ -178,7 +155,7 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
         pointer,
         autoFilled: totalMarks > 0,
       });
-    });
+    }
 
     setSubjects(initialSubjects);
   }, [studentData]);
@@ -188,12 +165,12 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
     let totalPoints = 0;
     let totalCreds = 0;
 
-    subjects.forEach((subject) => {
+    for (const subject of subjects) {
       if (subject.marks > 0) {
         totalPoints += subject.pointer * subject.credits;
         totalCreds += subject.credits;
       }
-    });
+    }
 
     setTotalCredits(totalCreds);
     setSgpa(totalCreds > 0 ? totalPoints / totalCreds : 0);
@@ -246,6 +223,14 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
     if (sgpa >= 7) return "bg-blue-500";
     if (sgpa >= 5) return "bg-yellow-500";
     return "bg-zinc-500";
+  };
+
+  const getGradeFromSGPA = (score: number) => {
+    if (score >= 9) return "A+";
+    if (score >= 7) return "A";
+    if (score >= 5) return "B";
+    if (score >= 4) return "C";
+    return "F";
   };
 
   return (
@@ -318,7 +303,7 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
               <div className="text-center">
                 <p className="text-zinc-500 text-sm">Grade</p>
                 <p className="text-2xl font-bold text-white">
-                  {sgpa >= 9 ? "A+" : sgpa >= 7 ? "A" : sgpa >= 5 ? "B" : sgpa >= 4 ? "C" : "F"}
+                  {getGradeFromSGPA(sgpa)}
                 </p>
               </div>
             </div>
@@ -329,7 +314,7 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
           {subjects.map((subject, index) => (
             <Card
-              key={index}
+              key={subject.code}
               className={`border-zinc-800 bg-zinc-900/50 backdrop-blur-sm hover:border-zinc-700 transition-all ${
                 subject.autoFilled && mode === "automatic" ? "border-l-4 border-l-emerald-500" : ""
               }`}

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic';
 
 export const runtime = 'nodejs';
 
@@ -8,6 +10,7 @@ export async function GET(
     { params }: { params: Promise<{ username: string }> }
 ) {
     try {
+      const prisma = getPrisma();
       const { username } = await params;
 
     if (!username || typeof username !== 'string') {

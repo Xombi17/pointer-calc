@@ -1,16 +1,25 @@
 import { PrismaClient } from '@prisma/client';
 
-// Avoid instantiating Prisma client multiple times in development
-const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
+type GlobalWithPrisma = typeof globalThis & { prisma?: PrismaClient };
+const globalForPrisma = globalThis as GlobalWithPrisma;
 
-export const prisma =
-  globalForPrisma.prisma ||
-  new PrismaClient({
-    datasources: {
-      db: {
-        url: process.env.DATABASE_URL,
+// Lazily create Prisma only when invoked (prevents constructor from running during static builds
+// where DATABASE_URL is absent). Cache in dev to avoid exhausting connections.
+export function getPrisma(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL is not set');
+    }
+
+    globalForPrisma.prisma = new PrismaClient({
+      datasources: {
+        db: { url: databaseUrl },
       },
-    },
-  });
+    });
+  }
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+  return globalForPrisma.prisma;
+}
+
+export const prisma = getPrisma();

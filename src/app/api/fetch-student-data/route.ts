@@ -130,6 +130,7 @@ async function scrapeStudentData(
         const cieMarks = parseCieMarks(dashboardHtml);
 
         console.log(`[SCRAPER] Parsed ${attendance.length} subjects, ${Object.keys(cieMarks).length} have marks`);
+        console.log('[SCRAPER] CIE Marks detail:', JSON.stringify(cieMarks, null, 2));
 
         return { attendance, cieMarks };
     } catch (error) {
@@ -203,6 +204,8 @@ function parseCieMarks(html: string): { [key: string]: CIEMarksRecord } {
         subjects.push(subjectMatch[1]);
     }
 
+    console.log('[SCRAPER] Found subjects:', subjects);
+
     // Extract columns (exam types and marks)
     const columnsRegex = /columns\s*:\s*(\[[\s\S]*?\])\s*,\s*type\s*:\s*"bar"/;
     const columnsMatch = columnsRegex.exec(chartConfig);
@@ -212,28 +215,39 @@ function parseCieMarks(html: string): { [key: string]: CIEMarksRecord } {
     }
 
     const columnsStr = columnsMatch[1];
+    console.log('[SCRAPER] Raw columns string:', columnsStr);
+    
     // Extract series: ["ExamType", mark1, mark2, ...]
-    const seriesRegex = /\[\s*["']([^"']+)["']\s*([^\]]*)\]/g;
+    // Updated regex to handle both with/without trailing commas and spaces
+    const seriesRegex = /\[\s*["']([^"']+)["']\s*,?\s*([^\]]*?)\s*\]/g;
     let seriesMatch;
 
     while ((seriesMatch = seriesRegex.exec(columnsStr)) !== null) {
-        const examType = seriesMatch[1];
+        const examType = seriesMatch[1].trim();
         const marksStr = seriesMatch[2];
 
-        if (!marksStr || examType.toLowerCase() === 'x') continue;
+        console.log(`[SCRAPER] Processing exam type: "${examType}", marks string: "${marksStr}"`);
+
+        if (!marksStr || marksStr.trim() === '' || examType.toLowerCase() === 'x') {
+            console.log(`[SCRAPER] Skipping ${examType} - empty or invalid`);
+            continue;
+        }
 
         // Parse individual marks
         const marks = marksStr
+            .trim()
+            .replace(/^,+/, '') // Remove leading commas
+            .replace(/,+$/, '') // Remove trailing commas
             .split(',')
             .map(m => {
                 let mark = m.trim();
-                if (mark === 'null' || mark === '""' || mark === "''" || mark === '') {
+                if (!mark || mark === 'null' || mark === '""' || mark === "''") {
                     return null;
                 }
                 // Remove quotes if present
                 if ((mark.startsWith('"') && mark.endsWith('"')) || (mark.startsWith("'") && mark.endsWith("'"))) {
-                    mark = mark.slice(1, -1);
-                    if (mark.toLowerCase() === 'null' || mark === '') return null;
+                    mark = mark.slice(1, -1).trim();
+                    if (!mark || mark.toLowerCase() === 'null') return null;
                 }
                 const num = Number.parseFloat(mark);
                 return Number.isNaN(num) ? null : num;

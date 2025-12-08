@@ -23,6 +23,8 @@ export interface CIEMarks {
         ESE?: number;
         "PR-ISE1"?: number;
         "PR-ISE2"?: number;
+        "TU-ISE1"?: number;
+        "TU-ISE2"?: number;
     };
 }
 

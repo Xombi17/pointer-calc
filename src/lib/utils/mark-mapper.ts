@@ -36,11 +36,18 @@ function mapApiMarkToCalculatorField(
         calculatorMarks.ese = apiMarks.ESE;
     }
 
-    // Combine practical marks
+    // Combine practical marks (PR-ISE1 + PR-ISE2)
     const prIse1 = apiMarks["PR-ISE1"] || 0;
     const prIse2 = apiMarks["PR-ISE2"] || 0;
 
-    if (prIse1 || prIse2) {
+    // Combine tutorial marks (TU-ISE1 + TU-ISE2) - used for double minor courses
+    const tuIse1 = apiMarks["TU-ISE1"] || 0;
+    const tuIse2 = apiMarks["TU-ISE2"] || 0;
+
+    // Use tutorial marks if available, otherwise practical marks
+    if (tuIse1 || tuIse2) {
+        calculatorMarks.practical_ise = tuIse1 + tuIse2;
+    } else if (prIse1 || prIse2) {
         calculatorMarks.practical_ise = prIse1 + prIse2;
     }
 
@@ -82,8 +89,13 @@ export function mapSubjectCodeToName(subjectCode: string): string {
         return "Law for Engineers / Financial Planning";
     }
 
-    // Handle Double Minor
-    if (subjectCode.includes('DM')) {
+    // Handle Double Minor (25DM41, 25DM42, etc.)
+    if (subjectCode.includes('DM') || subjectCode.startsWith('25DM')) {
+        if (subjectCode.includes('41') || subjectCode.endsWith('1')) {
+            return "Double Minor Course-1";
+        } else if (subjectCode.includes('42') || subjectCode.endsWith('2')) {
+            return "Double Minor Course-2";
+        }
         return "Double Minor Course";
     }
 

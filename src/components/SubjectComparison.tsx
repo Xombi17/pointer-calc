@@ -19,6 +19,8 @@ interface ComparisonRow {
         ESE?: number;
         "PR-ISE1"?: number;
         "PR-ISE2"?: number;
+        "TU-ISE1"?: number;
+        "TU-ISE2"?: number;
         total: number;
     };
     user2Marks: {
@@ -28,6 +30,8 @@ interface ComparisonRow {
         ESE?: number;
         "PR-ISE1"?: number;
         "PR-ISE2"?: number;
+        "TU-ISE1"?: number;
+        "TU-ISE2"?: number;
         total: number;
     };
     difference: number;
@@ -51,7 +55,9 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
             (user1Marks["TH-ISE2"] || 0) +
             (user1Marks.ESE || 0) +
             (user1Marks["PR-ISE1"] || 0) +
-            (user1Marks["PR-ISE2"] || 0);
+            (user1Marks["PR-ISE2"] || 0) +
+            (user1Marks["TU-ISE1"] || 0) +
+            (user1Marks["TU-ISE2"] || 0);
 
         const user2Total =
             (user2Marks["TH-ISE1"] || 0) +
@@ -59,7 +65,9 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
             (user2Marks["TH-ISE2"] || 0) +
             (user2Marks.ESE || 0) +
             (user2Marks["PR-ISE1"] || 0) +
-            (user2Marks["PR-ISE2"] || 0);
+            (user2Marks["PR-ISE2"] || 0) +
+            (user2Marks["TU-ISE1"] || 0) +
+            (user2Marks["TU-ISE2"] || 0);
 
         return {
             subjectCode: code,
@@ -131,7 +139,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                 {user1Data.user.full_name.split(" ")[1] || user1Data.user.username}
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                                {row.user1Marks["TH-ISE1"] !== undefined && (
+                                {row.user1Marks["TH-ISE1"] !== undefined && row.user1Marks["TH-ISE1"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks["TH-ISE1"],
@@ -144,7 +152,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user1Marks.MSE !== undefined && (
+                                {row.user1Marks.MSE !== undefined && row.user1Marks.MSE !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks.MSE,
@@ -157,7 +165,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user1Marks["TH-ISE2"] !== undefined && (
+                                {row.user1Marks["TH-ISE2"] !== undefined && row.user1Marks["TH-ISE2"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks["TH-ISE2"],
@@ -170,7 +178,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user1Marks.ESE !== undefined && (
+                                {row.user1Marks.ESE !== undefined && row.user1Marks.ESE !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks.ESE,
@@ -183,7 +191,21 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user1Marks["PR-ISE1"] !== undefined && (
+                                {/* Show TU-ISE if available, otherwise PR-ISE */}
+                                {row.user1Marks["TU-ISE1"] !== undefined && row.user1Marks["TU-ISE1"] !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user1Marks["TU-ISE1"],
+                                            row.user2Marks["TU-ISE1"]
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">TU ISE 1</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user1Marks["TU-ISE1"]}
+                                        </span>
+                                    </div>
+                                )}
+                                {(row.user1Marks["TU-ISE1"] === undefined || row.user1Marks["TU-ISE1"] === null) && row.user1Marks["PR-ISE1"] !== undefined && row.user1Marks["PR-ISE1"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks["PR-ISE1"],
@@ -196,7 +218,20 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user1Marks["PR-ISE2"] !== undefined && (
+                                {row.user1Marks["TU-ISE2"] !== undefined && row.user1Marks["TU-ISE2"] !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user1Marks["TU-ISE2"],
+                                            row.user2Marks["TU-ISE2"]
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">TU ISE 2</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user1Marks["TU-ISE2"]}
+                                        </span>
+                                    </div>
+                                )}
+                                {(row.user1Marks["TU-ISE2"] === undefined || row.user1Marks["TU-ISE2"] === null) && row.user1Marks["PR-ISE2"] !== undefined && row.user1Marks["PR-ISE2"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user1Marks["PR-ISE2"],
@@ -227,7 +262,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                 {user2Data.user.full_name.split(" ")[1] || user2Data.user.username}
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                                {row.user2Marks["TH-ISE1"] !== undefined && (
+                                {row.user2Marks["TH-ISE1"] !== undefined && row.user2Marks["TH-ISE1"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks["TH-ISE1"],
@@ -240,7 +275,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user2Marks.MSE !== undefined && (
+                                {row.user2Marks.MSE !== undefined && row.user2Marks.MSE !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks.MSE,
@@ -253,7 +288,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user2Marks["TH-ISE2"] !== undefined && (
+                                {row.user2Marks["TH-ISE2"] !== undefined && row.user2Marks["TH-ISE2"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks["TH-ISE2"],
@@ -266,7 +301,7 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user2Marks.ESE !== undefined && (
+                                {row.user2Marks.ESE !== undefined && row.user2Marks.ESE !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks.ESE,
@@ -279,7 +314,21 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user2Marks["PR-ISE1"] !== undefined && (
+                                {/* Show TU-ISE if available, otherwise PR-ISE */}
+                                {row.user2Marks["TU-ISE1"] !== undefined && row.user2Marks["TU-ISE1"] !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user2Marks["TU-ISE1"],
+                                            row.user1Marks["TU-ISE1"]
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">TU ISE 1</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user2Marks["TU-ISE1"]}
+                                        </span>
+                                    </div>
+                                )}
+                                {(row.user2Marks["TU-ISE1"] === undefined || row.user2Marks["TU-ISE1"] === null) && row.user2Marks["PR-ISE1"] !== undefined && row.user2Marks["PR-ISE1"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks["PR-ISE1"],
@@ -292,7 +341,20 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
-                                {row.user2Marks["PR-ISE2"] !== undefined && (
+                                {row.user2Marks["TU-ISE2"] !== undefined && row.user2Marks["TU-ISE2"] !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user2Marks["TU-ISE2"],
+                                            row.user1Marks["TU-ISE2"]
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">TU ISE 2</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user2Marks["TU-ISE2"]}
+                                        </span>
+                                    </div>
+                                )}
+                                {(row.user2Marks["TU-ISE2"] === undefined || row.user2Marks["TU-ISE2"] === null) && row.user2Marks["PR-ISE2"] !== undefined && row.user2Marks["PR-ISE2"] !== null && (
                                     <div
                                         className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
                                             row.user2Marks["PR-ISE2"],

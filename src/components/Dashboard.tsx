@@ -170,37 +170,50 @@ export default function Dashboard({ studentData, onCalculate, onLogout }: Dashbo
 
                   <div className="space-y-2 relative z-10">
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      {marks["TH-ISE1"] !== undefined && (
+                      {marks["TH-ISE1"] !== undefined && marks["TH-ISE1"] !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">ISE 1</span>
                           <span className="font-mono font-bold text-zinc-300">{marks["TH-ISE1"]}</span>
                         </div>
                       )}
-                      {marks.MSE !== undefined && (
+                      {marks.MSE !== undefined && marks.MSE !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">MSE</span>
                           <span className="font-mono font-bold text-zinc-300">{marks.MSE}</span>
                         </div>
                       )}
-                      {marks["TH-ISE2"] !== undefined && (
+                      {marks["TH-ISE2"] !== undefined && marks["TH-ISE2"] !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">ISE 2</span>
                           <span className="font-mono font-bold text-zinc-300">{marks["TH-ISE2"]}</span>
                         </div>
                       )}
-                      {marks.ESE !== undefined && (
+                      {marks.ESE !== undefined && marks.ESE !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">ESE</span>
                           <span className="font-mono font-bold text-zinc-300">{marks.ESE}</span>
                         </div>
                       )}
-                      {marks["PR-ISE1"] !== undefined && (
+                      {/* Show TU-ISE if available, otherwise PR-ISE */}
+                      {marks["TU-ISE1"] !== undefined && marks["TU-ISE1"] !== null && (
+                        <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
+                          <span className="text-zinc-500 font-medium">TU ISE 1</span>
+                          <span className="font-mono font-bold text-zinc-300">{marks["TU-ISE1"]}</span>
+                        </div>
+                      )}
+                      {(marks["TU-ISE1"] === undefined || marks["TU-ISE1"] === null) && marks["PR-ISE1"] !== undefined && marks["PR-ISE1"] !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">PR ISE 1</span>
                           <span className="font-mono font-bold text-zinc-300">{marks["PR-ISE1"]}</span>
                         </div>
                       )}
-                      {marks["PR-ISE2"] !== undefined && (
+                      {marks["TU-ISE2"] !== undefined && marks["TU-ISE2"] !== null && (
+                        <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
+                          <span className="text-zinc-500 font-medium">TU ISE 2</span>
+                          <span className="font-mono font-bold text-zinc-300">{marks["TU-ISE2"]}</span>
+                        </div>
+                      )}
+                      {(marks["TU-ISE2"] === undefined || marks["TU-ISE2"] === null) && marks["PR-ISE2"] !== undefined && marks["PR-ISE2"] !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
                           <span className="text-zinc-500 font-medium">PR ISE 2</span>
                           <span className="font-mono font-bold text-zinc-300">{marks["PR-ISE2"]}</span>
@@ -216,7 +229,9 @@ export default function Dashboard({ studentData, onCalculate, onLogout }: Dashbo
                           (marks["TH-ISE2"] || 0) +
                           (marks.ESE || 0) +
                           (marks["PR-ISE1"] || 0) +
-                          (marks["PR-ISE2"] || 0)}
+                          (marks["PR-ISE2"] || 0) +
+                          (marks["TU-ISE1"] || 0) +
+                          (marks["TU-ISE2"] || 0)}
                       </span>
                     </div>
                   </div>

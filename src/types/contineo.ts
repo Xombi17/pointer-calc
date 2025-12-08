@@ -47,6 +47,14 @@ export interface RegisterUserData {
     dob_year: string;
 }
 
+export interface FetchCredentials {
+    prn: string;
+    dobDay: string;
+    dobMonth: string;
+    dobYear: string;
+    fullName: string;
+}
+
 // Calculator's ComponentMarks format
 export interface CalculatorComponentMarks {
     ise1?: number;

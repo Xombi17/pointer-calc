@@ -5,6 +5,7 @@ import type {
     MarksResponse,
     RegisterUserData,
     ContineoError,
+    FetchCredentials,
 } from "@/types/contineo";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_CONTINEO_API_URL || "http://localhost:8000";
@@ -34,8 +35,31 @@ async function handleResponse<T>(response: Response): Promise<T> {
  */
 export async function fetchStudentData(
     username: string,
-    forceRefresh: boolean = false
+    forceRefresh: boolean = false,
+    credentials?: FetchCredentials
 ): Promise<FetchDataResponse> {
+    // When credentials are provided, use the local Next.js API route which accepts them in the body.
+    if (credentials) {
+        const response = await fetch("/api/fetch-student-data", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                username,
+                prn: credentials.prn,
+                dobDay: credentials.dobDay,
+                dobMonth: credentials.dobMonth,
+                dobYear: credentials.dobYear,
+                fullName: credentials.fullName,
+                forceRefresh,
+            }),
+        });
+
+        return handleResponse<FetchDataResponse>(response);
+    }
+
+    // Fallback to the external Contineo scraper API when no credentials are supplied.
     const url = `${API_BASE_URL}/api/data/fetch/${username}?force_refresh=${forceRefresh}`;
 
     const response = await fetch(url, {

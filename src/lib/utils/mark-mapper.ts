@@ -137,7 +137,7 @@ export function filterMarksBySemester(
  */
 export const SUBJECT_CODE_TO_NAME_MAP: Record<string, string> = {
     // Semester 3 (SE)
-    "25BSC12CE05": "Discrete Mathematics and Graph Theory",
+    "25BSC12CE05": "Discrete Mathematics and Graph Theory",  // 100 marks, 2 credits
     "25PCC12CE05": "Computer Organization and Architecture",
     "25PCC12CE06": "Data Structures",
     "25PCC12CE07": "Object Oriented Programming with JAVA",
@@ -180,8 +180,13 @@ export const SUBJECT_CODE_TO_NAME_MAP: Record<string, string> = {
  * Default: 150 marks, 3 credits
  */
 export function getSubjectMaxMarks(subjectCode: string, totalMarks: number): { maxMarks: number; credits: number } {
+    // DSGT - Discrete Mathematics and Graph Theory (100 marks, 2 credits) - Check first
+    if (subjectCode.includes("BSC12CE05")) {
+        return { maxMarks: 100, credits: 2 };
+    }
+
     // COA - Computer Organization and Architecture (150 marks, 3 credits)
-    if (subjectCode.includes("CE05") || subjectCode.includes("COA")) {
+    if (subjectCode.includes("PCC12CE05") || subjectCode.includes("COA")) {
         return { maxMarks: 150, credits: 3 };
     }
 

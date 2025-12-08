@@ -446,7 +446,7 @@ export default function PointerCalculator({ studentData, onBack }: PointerCalcul
             <div className="text-sm text-zinc-300">
               <p className="font-semibold text-blue-400 mb-1">Auto-fill from Contineo</p>
               <p className="text-zinc-400">
-                Subjects with marks are automatically filled from your Contineo data, including CEP (Community Engagement Program) marks if available. You can edit any field manually or add additional subjects as needed.
+                Subjects with marks are automatically filled from your Contineo data, You can edit any field manually or add additional subjects as needed.
               </p>
             </div>
           </CardContent>

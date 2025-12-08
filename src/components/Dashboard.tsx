@@ -13,8 +13,73 @@ interface DashboardProps {
   onLogout: () => void;
 }
 
+function calculatePointer(marks: number, maxMarks: number): number {
+  const ten = maxMarks * 0.85;
+  const nine = maxMarks * 0.8;
+  const eight = maxMarks * 0.7;
+  const seven = maxMarks * 0.6;
+  const six = maxMarks * 0.5;
+  const five = maxMarks * 0.45;
+  const four = maxMarks * 0.4;
+
+  if (marks >= ten) return 10;
+  if (marks >= nine) return 9;
+  if (marks >= eight) return 8;
+  if (marks >= seven) return 7;
+  if (marks >= six) return 6;
+  if (marks >= five) return 5;
+  if (marks >= four) return 4;
+  return 0;
+}
+
+function calculateSGPA(cieMarks: FetchDataResponse['cie_marks']): number {
+  let totalPoints = 0;
+  let totalCredits = 0;
+
+  Object.values(cieMarks).forEach((marks) => {
+    const theoryIse = (marks["TH-ISE1"] || 0) + (marks["TH-ISE2"] || 0);
+    const mse = marks.MSE || 0;
+    const ese = marks.ESE || 0;
+    const prIse = (marks["PR-ISE1"] || 0) + (marks["PR-ISE2"] || 0);
+    const tuIse = (marks["TU-ISE1"] || 0) + (marks["TU-ISE2"] || 0);
+    const cep = marks.CEP || 0;
+
+    const practicalTotal = tuIse > 0 ? tuIse : prIse;
+    const totalMarks = theoryIse + mse + ese + practicalTotal + cep;
+
+    if (totalMarks > 0) {
+      let maxMarks = 50;
+      let credits = 1;
+      if (totalMarks >= 151) {
+        maxMarks = 200;
+        credits = 4;
+      } else if (totalMarks >= 101) {
+        maxMarks = 150;
+        credits = 3;
+      } else if (totalMarks >= 51) {
+        maxMarks = 100;
+        credits = 2;
+      }
+
+      const pointer = calculatePointer(totalMarks, maxMarks);
+      totalPoints += pointer * credits;
+      totalCredits += credits;
+    }
+  });
+
+  return totalCredits > 0 ? totalPoints / totalCredits : 0;
+}
+
+function getSGPAColor(sgpa: number): string {
+  if (sgpa >= 9) return 'bg-emerald-500';
+  if (sgpa >= 7) return 'bg-blue-500';
+  if (sgpa >= 5) return 'bg-yellow-500';
+  return 'bg-red-500';
+}
+
 export default function Dashboard({ studentData, onCalculate, onLogout }: DashboardProps) {
   const { user, attendance, cie_marks } = studentData;
+  const sgpa = calculateSGPA(cie_marks);
 
   // Calculate overall attendance if available
   const overallAttendance = attendance.length > 0
@@ -34,15 +99,20 @@ export default function Dashboard({ studentData, onCalculate, onLogout }: Dashbo
             Here's your academic performance overview <Sparkles className="h-4 w-4 text-yellow-500" />
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={onLogout} className="border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors">
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
-          <Button onClick={onCalculate} size="lg" className="bg-white text-black hover:bg-zinc-200 shadow-lg shadow-zinc-900/20 transition-all duration-300 transform hover:-translate-y-0.5">
-            <Calculator className="mr-2 h-4 w-4" />
-            Calculate Pointer
-          </Button>
+        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <Badge className={`${getSGPAColor(sgpa)} text-white text-base px-4 py-2`}>
+            SGPA: {sgpa.toFixed(2)}
+          </Badge>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={onLogout} className="border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors">
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+            <Button onClick={onCalculate} size="lg" className="bg-white text-black hover:bg-zinc-200 shadow-lg shadow-zinc-900/20 transition-all duration-300 transform hover:-translate-y-0.5">
+              <Calculator className="mr-2 h-4 w-4" />
+              Calculate Pointer
+            </Button>
+          </div>
         </div>
       </div>
 

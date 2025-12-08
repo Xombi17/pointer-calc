@@ -21,6 +21,7 @@ interface ComparisonRow {
         "PR-ISE2"?: number;
         "TU-ISE1"?: number;
         "TU-ISE2"?: number;
+        CEP?: number;
         total: number;
     };
     user2Marks: {
@@ -32,6 +33,7 @@ interface ComparisonRow {
         "PR-ISE2"?: number;
         "TU-ISE1"?: number;
         "TU-ISE2"?: number;
+        CEP?: number;
         total: number;
     };
     difference: number;

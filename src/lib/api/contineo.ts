@@ -1,14 +1,11 @@
-// API client for Contineo scraper backend
+// API client - Now uses Next.js API routes exclusively
 
 import type {
     FetchDataResponse,
-    MarksResponse,
     RegisterUserData,
     ContineoError,
     FetchCredentials,
 } from "@/types/contineo";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_CONTINEO_API_URL || "http://localhost:8000";
 
 class ContineoAPIError extends Error {
     status?: number;
@@ -32,81 +29,40 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 /**
  * Fetch student data (attendance + CIE marks) from Contineo portal
+ * Always uses Next.js API route
  */
 export async function fetchStudentData(
     username: string,
     forceRefresh: boolean = false,
     credentials?: FetchCredentials
 ): Promise<FetchDataResponse> {
-    // When credentials are provided, use the local Next.js API route which accepts them in the body.
-    if (credentials) {
-        const response = await fetch("/api/fetch-student-data", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                username,
-                prn: credentials.prn,
-                dobDay: credentials.dobDay,
-                dobMonth: credentials.dobMonth,
-                dobYear: credentials.dobYear,
-                fullName: credentials.fullName,
-                forceRefresh,
-            }),
-        });
-
-        return handleResponse<FetchDataResponse>(response);
-    }
-
-    // Fallback to the external Contineo scraper API when no credentials are supplied.
-    const url = `${API_BASE_URL}/api/data/fetch/${username}?force_refresh=${forceRefresh}`;
-
-    const response = await fetch(url, {
+    const response = await fetch("/api/fetch-student-data", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+            username,
+            prn: credentials?.prn,
+            dobDay: credentials?.dobDay,
+            dobMonth: credentials?.dobMonth,
+            dobYear: credentials?.dobYear,
+            fullName: credentials?.fullName,
+            forceRefresh,
+        }),
     });
 
     return handleResponse<FetchDataResponse>(response);
 }
 
 /**
- * Get cached CIE marks for a user
- */
-export async function getMarks(username: string): Promise<MarksResponse> {
-    const url = `${API_BASE_URL}/api/data/marks/${username}`;
-
-    const response = await fetch(url);
-    return handleResponse<MarksResponse>(response);
-}
-
-/**
- * Register a new user in the Contineo system
+ * Register a new user in the system
+ * Stores user credentials in database for future fetches
  */
 export async function registerUser(data: RegisterUserData): Promise<{ message: string; username: string }> {
-    const url = `${API_BASE_URL}/api/users/register`;
-
-    const response = await fetch(url, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-    });
-
-    return handleResponse<{ message: string; username: string }>(response);
-}
-
-/**
- * Check if API is accessible
- */
-export async function healthCheck(): Promise<{ status: string }> {
-    const url = `${API_BASE_URL}/health`;
-
-    const response = await fetch(url);
-    return handleResponse<{ status: string }>(response);
+    // This function is now handled by directly adding users to the database
+    // Registration happens via the Prisma database, not an API call
+    throw new Error("Registration should be done via database scripts. Use scripts/add-user.js");
 }
 
 export { ContineoAPIError };

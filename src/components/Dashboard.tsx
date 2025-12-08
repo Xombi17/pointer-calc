@@ -37,19 +37,79 @@ function calculateSGPA(cieMarks: FetchDataResponse['cie_marks']): number {
   let totalCredits = 0;
 
   Object.entries(cieMarks).forEach(([code, marks]) => {
-    const theoryIse = (marks["TH-ISE1"] || 0) + (marks["TH-ISE2"] || 0);
-    const mse = marks.MSE || 0;
-    const ese = marks.ESE || 0;
-    const prIse = (marks["PR-ISE1"] || 0) + (marks["PR-ISE2"] || 0);
-    const tuIse = (marks["TU-ISE1"] || 0) + (marks["TU-ISE2"] || 0);
-    const cep = marks.CEP || 0;
+    // Collect available marks and their max values
+    let availableMarks = 0;
+    let maxForAvailable = 0;
 
-    const practicalTotal = tuIse > 0 ? tuIse : prIse;
-    const totalMarks = theoryIse + mse + ese + practicalTotal + cep;
+    // Theory ISE (20 marks each, 40 total)
+    const theoryIse1 = marks["TH-ISE1"];
+    const theoryIse2 = marks["TH-ISE2"];
+    if (theoryIse1 !== null && theoryIse1 !== undefined) {
+      availableMarks += theoryIse1;
+      maxForAvailable += 20;
+    }
+    if (theoryIse2 !== null && theoryIse2 !== undefined) {
+      availableMarks += theoryIse2;
+      maxForAvailable += 20;
+    }
 
-    if (totalMarks > 0) {
-      const { maxMarks, credits } = getSubjectMaxMarks(code, totalMarks);
-      const pointer = calculatePointer(totalMarks, maxMarks);
+    // MSE (30 marks)
+    const mse = marks.MSE;
+    if (mse !== null && mse !== undefined) {
+      availableMarks += mse;
+      maxForAvailable += 30;
+    }
+
+    // ESE (30 marks for most, 50 for DS)
+    const ese = marks.ESE;
+    if (ese !== null && ese !== undefined) {
+      availableMarks += ese;
+      // Check if Data Structures (50 marks ESE)
+      if (code.includes("CE06") || code.includes("DS")) {
+        maxForAvailable += 50;
+      } else {
+        maxForAvailable += 30;
+      }
+    }
+
+    // Practical/Tutorial marks (25 each, 50 total) - use TU if available, else PR
+    const tuIse1 = marks["TU-ISE1"];
+    const tuIse2 = marks["TU-ISE2"];
+    const prIse1 = marks["PR-ISE1"];
+    const prIse2 = marks["PR-ISE2"];
+
+    // Prefer Tutorial marks for double minor courses
+    if (tuIse1 !== null && tuIse1 !== undefined) {
+      availableMarks += tuIse1;
+      maxForAvailable += 25;
+    } else if (prIse1 !== null && prIse1 !== undefined) {
+      availableMarks += prIse1;
+      maxForAvailable += 25;
+    }
+
+    if (tuIse2 !== null && tuIse2 !== undefined) {
+      availableMarks += tuIse2;
+      maxForAvailable += 25;
+    } else if (prIse2 !== null && prIse2 !== undefined) {
+      availableMarks += prIse2;
+      maxForAvailable += 25;
+    }
+
+    // CEP (Community Engagement Program)
+    const cep = marks.CEP;
+    if (cep !== null && cep !== undefined) {
+      availableMarks += cep;
+      maxForAvailable += 10; // Assuming CEP is 10 marks
+    }
+
+    // Only calculate if we have some marks
+    if (availableMarks > 0 && maxForAvailable > 0) {
+      // Get credits based on subject code
+      const { credits } = getSubjectMaxMarks(code, availableMarks);
+      
+      // Calculate pointer based on available marks vs their max
+      const pointer = calculatePointer(availableMarks, maxForAvailable);
+      
       totalPoints += pointer * credits;
       totalCredits += credits;
     }

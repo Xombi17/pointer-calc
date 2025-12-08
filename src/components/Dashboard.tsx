@@ -194,6 +194,12 @@ export default function Dashboard({ studentData, onCalculate, onLogout }: Dashbo
                           <span className="font-mono font-bold text-zinc-300">{marks.ESE}</span>
                         </div>
                       )}
+                      {marks.CEP !== undefined && marks.CEP !== null && (
+                        <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
+                          <span className="text-zinc-500 font-medium">CEP</span>
+                          <span className="font-mono font-bold text-zinc-300">{marks.CEP}</span>
+                        </div>
+                      )}
                       {/* Show TU-ISE if available, otherwise PR-ISE */}
                       {marks["TU-ISE1"] !== undefined && marks["TU-ISE1"] !== null && (
                         <div className="flex justify-between items-center bg-zinc-900 p-2 rounded-md border border-zinc-800">
@@ -231,7 +237,8 @@ export default function Dashboard({ studentData, onCalculate, onLogout }: Dashbo
                           (marks["PR-ISE1"] || 0) +
                           (marks["PR-ISE2"] || 0) +
                           (marks["TU-ISE1"] || 0) +
-                          (marks["TU-ISE2"] || 0)}
+                          (marks["TU-ISE2"] || 0) +
+                          (marks.CEP || 0)}
                       </span>
                     </div>
                   </div>

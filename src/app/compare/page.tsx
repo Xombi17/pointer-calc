@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Lock, ArrowLeft, Users, Loader2 } from "lucide-react";
-import { fetchStudentData } from "@/lib/api/contineo";
 import type { FetchDataResponse } from "@/types/contineo";
 import SubjectComparison from "@/components/SubjectComparison";
 
@@ -48,10 +47,59 @@ export default function ComparePage() {
         setUser2Data(null);
 
         try {
-            // Fetch data for both users
+            // Fetch credentials for both users
+            const [user1Res, user2Res] = await Promise.all([
+                fetch(`/api/user/${username1}`),
+                fetch(`/api/user/${username2}`),
+            ]);
+
+            if (!user1Res.ok) {
+                throw new Error(`User ${username1} not found`);
+            }
+            if (!user2Res.ok) {
+                throw new Error(`User ${username2} not found`);
+            }
+
+            const [user1Creds, user2Creds] = await Promise.all([
+                user1Res.json(),
+                user2Res.json(),
+            ]);
+
+            // Fetch student data for both users
+            const [data1Res, data2Res] = await Promise.all([
+                fetch('/api/fetch-student-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username1,
+                        prn: user1Creds.prn,
+                        dobDay: user1Creds.dobDay,
+                        dobMonth: user1Creds.dobMonth,
+                        dobYear: user1Creds.dobYear,
+                        fullName: user1Creds.fullName,
+                    }),
+                }),
+                fetch('/api/fetch-student-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username2,
+                        prn: user2Creds.prn,
+                        dobDay: user2Creds.dobDay,
+                        dobMonth: user2Creds.dobMonth,
+                        dobYear: user2Creds.dobYear,
+                        fullName: user2Creds.fullName,
+                    }),
+                }),
+            ]);
+
+            if (!data1Res.ok || !data2Res.ok) {
+                throw new Error('Failed to fetch student data');
+            }
+
             const [data1, data2] = await Promise.all([
-                fetchStudentData(username1, false),
-                fetchStudentData(username2, false),
+                data1Res.json(),
+                data2Res.json(),
             ]);
 
             setUser1Data(data1);

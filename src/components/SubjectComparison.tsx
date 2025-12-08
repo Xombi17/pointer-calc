@@ -191,6 +191,19 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         </span>
                                     </div>
                                 )}
+                                {row.user1Marks.CEP !== undefined && row.user1Marks.CEP !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user1Marks.CEP,
+                                            row.user2Marks.CEP
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">CEP</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user1Marks.CEP}
+                                        </span>
+                                    </div>
+                                )}
                                 {/* Show TU-ISE if available, otherwise PR-ISE */}
                                 {row.user1Marks["TU-ISE1"] !== undefined && row.user1Marks["TU-ISE1"] !== null && (
                                     <div
@@ -311,6 +324,19 @@ export default function SubjectComparison({ user1Data, user2Data }: SubjectCompa
                                         <span className="text-xs text-zinc-500 font-medium">ESE</span>
                                         <span className="font-mono text-sm font-bold text-zinc-300">
                                             {row.user2Marks.ESE}
+                                        </span>
+                                    </div>
+                                )}
+                                {row.user2Marks.CEP !== undefined && row.user2Marks.CEP !== null && (
+                                    <div
+                                        className={`flex justify-between items-center bg-zinc-900 p-2 rounded-md border ${getHighlightClass(
+                                            row.user2Marks.CEP,
+                                            row.user1Marks.CEP
+                                        )}`}
+                                    >
+                                        <span className="text-xs text-zinc-500 font-medium">CEP</span>
+                                        <span className="font-mono text-sm font-bold text-zinc-300">
+                                            {row.user2Marks.CEP}
                                         </span>
                                     </div>
                                 )}

@@ -25,6 +25,7 @@ export interface CIEMarks {
         "PR-ISE2"?: number;
         "TU-ISE1"?: number;
         "TU-ISE2"?: number;
+        CEP?: number;
     };
 }
 
